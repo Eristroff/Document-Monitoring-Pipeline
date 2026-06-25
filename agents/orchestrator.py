@@ -1,8 +1,8 @@
 """Orchestrator Agent — schedules and coordinates the pipeline agents."""
 
 import argparse
+import json
 import logging
-import sys
 from datetime import datetime, timezone
 from pathlib import Path
 
@@ -11,6 +11,7 @@ import yaml
 logger = logging.getLogger(__name__)
 
 SCHEDULE_PATH = Path(__file__).resolve().parent.parent / "config" / "schedule.yaml"
+DATA_DIR = Path(__file__).resolve().parent.parent / "data"
 
 
 def load_schedule() -> dict:
@@ -79,17 +80,77 @@ def run_scheduled() -> None:
         logger.info("Scheduler stopped.")
 
 
+def show_status() -> None:
+    """Print a structured status summary of all pipeline stages."""
+    from agents.crawler import pipeline_status as crawler_status
+
+    print("\n=== Document Monitoring Pipeline — Status ===\n")
+
+    # Crawler
+    cs = crawler_status()
+    print(f"[Crawler]")
+    print(f"  Documents seen (all-time): {cs['total_seen']}")
+    print(f"  Last crawl:               {cs['last_crawl'] or 'never'}")
+    print(f"  Crawl manifests on disk:  {cs['manifests']}")
+
+    # Ingestion
+    ingested_files = sorted((DATA_DIR / "processed").glob("ingested_*.json"), reverse=True)
+    if ingested_files:
+        with open(ingested_files[0]) as f:
+            latest_ingested = json.load(f)
+        updates = sum(1 for d in latest_ingested if d.get("is_update"))
+        diffs = sum(1 for d in latest_ingested if d.get("change_diff"))
+        print(f"\n[Ingestion]  (latest batch: {ingested_files[0].name})")
+        print(f"  Documents in batch:   {len(latest_ingested)}")
+        print(f"  Updates detected:     {updates}")
+        print(f"  Diffs computed:       {diffs}")
+    else:
+        print("\n[Ingestion]  no ingestion output found")
+
+    # Analysis
+    analysis_files = sorted((DATA_DIR / "processed").glob("analysis_*.json"), reverse=True)
+    if analysis_files:
+        with open(analysis_files[0]) as f:
+            latest_analyses = json.load(f)
+        sigs = {"high": 0, "medium": 0, "low": 0}
+        for a in latest_analyses:
+            sig = str(a.get("analysis", {}).get("significance", "")).lower()
+            for level in sigs:
+                if level in sig:
+                    sigs[level] += 1
+                    break
+        print(f"\n[Analysis]   (latest batch: {analysis_files[0].name})")
+        print(f"  Documents analyzed:   {len(latest_analyses)}")
+        print(f"  High significance:    {sigs['high']}")
+        print(f"  Medium significance:  {sigs['medium']}")
+        print(f"  Low significance:     {sigs['low']}")
+    else:
+        print("\n[Analysis]   no analysis output found")
+
+    # Reports
+    report_files = sorted((DATA_DIR / "reports").glob("digest_*.md"), reverse=True)
+    print(f"\n[Reporting]")
+    print(f"  Reports generated:    {len(report_files)}")
+    if report_files:
+        print(f"  Latest report:        {report_files[0].name}")
+
+    print()
+
+
 def main() -> None:
     parser = argparse.ArgumentParser(description="Document Monitoring Pipeline Orchestrator")
     group = parser.add_mutually_exclusive_group(required=True)
     group.add_argument("--run-now", action="store_true", help="Run the full pipeline immediately")
     group.add_argument("--schedule", action="store_true", help="Start the scheduler")
+    group.add_argument("--status", action="store_true", help="Show pipeline status summary")
     args = parser.parse_args()
 
     if args.run_now:
         run_pipeline()
     elif args.schedule:
         run_scheduled()
+    elif args.status:
+        show_status()
 
 
 if __name__ == "__main__":

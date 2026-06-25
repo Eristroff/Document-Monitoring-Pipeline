@@ -26,15 +26,24 @@ def analyze_document(doc: dict, *, client: anthropic.Anthropic | None = None) ->
         client = anthropic.Anthropic()
 
     template = _load_prompt_template()
+
+    change_diff = doc.get("change_diff", "")
+    if change_diff:
+        diff_section = f"--- Change Diff (unified diff vs previous version) ---\n{change_diff[:10_000]}\n--- End Diff ---"
+    else:
+        diff_section = "(No previous version available for comparison.)"
+
     prompt = template.format(
         title=doc.get("title", "Untitled"),
         source=doc.get("source_name", "Unknown"),
         date_published=doc.get("published_date", "Unknown"),
+        is_update="Yes" if doc.get("is_update") else "No",
         document_text=doc.get("text", "")[:MAX_TEXT_CHARS],
+        change_diff_section=diff_section,
     )
 
     message = client.messages.create(
-        model="claude-sonnet-4-20250514",
+        model="claude-sonnet-4-6",
         max_tokens=2048,
         messages=[{"role": "user", "content": prompt}],
     )

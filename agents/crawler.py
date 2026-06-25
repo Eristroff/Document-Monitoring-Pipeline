@@ -5,6 +5,7 @@ import json
 import logging
 import os
 import sqlite3
+import time
 from datetime import datetime, timezone
 from pathlib import Path
 
@@ -20,6 +21,8 @@ DATA_DIR = Path(__file__).resolve().parent.parent / "data"
 RAW_DIR = DATA_DIR / "raw"
 DB_PATH = DATA_DIR / "crawler_state.db"
 SOURCES_PATH = Path(__file__).resolve().parent.parent / "config" / "sources.yaml"
+
+_HEADERS = {"User-Agent": "DocumentMonitorBot/0.1"}
 
 
 def _init_db(conn: sqlite3.Connection) -> None:
@@ -43,6 +46,36 @@ def _content_hash(data: bytes) -> str:
     return hashlib.sha256(data).hexdigest()
 
 
+def _get_with_retry(url: str, *, timeout: int = 30, max_retries: int = 3) -> requests.Response:
+    """GET with exponential backoff on transient failures (5xx, connection errors).
+
+    4xx responses are raised immediately without retry — they indicate a client error
+    that won't resolve on its own.
+    """
+    delay = 2
+    last_exc: Exception | None = None
+    for attempt in range(max_retries + 1):
+        try:
+            resp = requests.get(url, timeout=timeout, headers=_HEADERS)
+            if resp.status_code < 500:
+                resp.raise_for_status()  # raises HTTPError for 4xx; passes for 2xx/3xx
+                return resp
+            # 5xx — transient; fall through to retry logic
+            exc = requests.HTTPError(f"Server error {resp.status_code}", response=resp)
+        except requests.HTTPError:
+            # 4xx from raise_for_status — not retryable
+            raise
+        except requests.RequestException as e:
+            exc = e
+
+        last_exc = exc
+        if attempt < max_retries:
+            logger.warning("Fetch failed (attempt %d/%d), retrying in %ds: %s", attempt + 1, max_retries, delay, exc)
+            time.sleep(delay)
+            delay *= 2
+    raise last_exc  # type: ignore[misc]
+
+
 def fetch_source(source: dict, *, timeout: int = 30) -> list[dict]:
     """Fetch documents from a single source. Returns list of document metadata dicts."""
     url = source["url"]
@@ -53,10 +86,9 @@ def fetch_source(source: dict, *, timeout: int = 30) -> list[dict]:
         url = f"{url}{separator}api_key={api_key}"
     logger.info("Fetching %s (%s)", source["name"], source["url"])
     try:
-        resp = requests.get(url, timeout=timeout, headers={"User-Agent": "DocumentMonitorBot/0.1"})
-        resp.raise_for_status()
+        resp = _get_with_retry(url, timeout=timeout)
     except requests.RequestException:
-        logger.exception("Failed to fetch %s", source["name"])
+        logger.exception("Failed to fetch %s after retries", source["name"])
         return []
 
     content_type = resp.headers.get("Content-Type", "")
@@ -124,6 +156,7 @@ def crawl(sources: list[dict] | None = None) -> list[dict]:
                     (c_hash, now, url),
                 )
                 doc["updated"] = True
+                doc["previous_hash"] = row[0]
                 new_docs.append(doc)
                 logger.info("Updated document: %s", url)
             else:
@@ -138,6 +171,24 @@ def crawl(sources: list[dict] | None = None) -> list[dict]:
     manifest_path.write_text(json.dumps(serializable, indent=2))
     logger.info("Crawl complete: %d new/updated documents", len(new_docs))
     return new_docs
+
+
+def pipeline_status() -> dict:
+    """Return a summary of crawler state: total docs seen, last crawl time."""
+    if not DB_PATH.exists():
+        return {"total_seen": 0, "last_crawl": None, "manifests": 0}
+
+    conn = sqlite3.connect(DB_PATH)
+    total = conn.execute("SELECT COUNT(*) FROM seen_documents").fetchone()[0]
+    last_checked = conn.execute("SELECT MAX(last_checked) FROM seen_documents").fetchone()[0]
+    conn.close()
+
+    manifests = list(RAW_DIR.glob("crawl_*.json")) if RAW_DIR.exists() else []
+    return {
+        "total_seen": total,
+        "last_crawl": last_checked,
+        "manifests": len(manifests),
+    }
 
 
 if __name__ == "__main__":
