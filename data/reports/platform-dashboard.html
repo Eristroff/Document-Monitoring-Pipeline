@@ -1,0 +1,395 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>Enterprise Model Monitoring Platform — Mu-Sigma</title>
+<style>
+*,*::before,*::after{margin:0;padding:0;box-sizing:border-box}
+:root{
+  --black:#000000;--navy:#111B40;--royal:#1A2C80;
+  --gold:#FFBF27;--white:#FFFFFF;--glass:rgba(26,44,128,.25);
+  --glass-border:rgba(255,191,39,.15);
+}
+html{scroll-behavior:smooth;font-size:16px}
+body{font-family:-apple-system,BlinkMacSystemFont,'SF Pro Display','Segoe UI',Helvetica,Arial,sans-serif;
+  background:var(--black);color:var(--white);overflow-x:hidden;line-height:1.6}
+a{color:var(--gold);text-decoration:none}
+
+/* ── Utility ── */
+.container{max-width:1200px;margin:0 auto;padding:0 40px}
+.gold{color:var(--gold)}
+.section{padding:120px 0;position:relative}
+.section-title{font-size:clamp(2rem,4vw,3.2rem);font-weight:700;text-align:center;margin-bottom:16px;letter-spacing:-.02em}
+.section-sub{text-align:center;color:rgba(255,255,255,.65);max-width:680px;margin:0 auto 64px;font-size:1.1rem}
+
+/* ── Nav ── */
+nav{position:fixed;top:0;left:0;width:100%;z-index:100;padding:18px 0;
+  background:rgba(0,0,0,.72);backdrop-filter:blur(20px);-webkit-backdrop-filter:blur(20px);
+  border-bottom:1px solid rgba(255,255,255,.06);transition:background .3s}
+nav .container{display:flex;align-items:center;justify-content:space-between}
+.nav-logo{font-size:1.15rem;font-weight:700;letter-spacing:-.01em}
+.nav-links{display:flex;gap:32px;list-style:none}
+.nav-links a{color:rgba(255,255,255,.75);font-size:.875rem;font-weight:500;transition:color .2s}
+.nav-links a:hover{color:var(--gold)}
+
+/* ── Hero ── */
+#hero{min-height:100vh;display:flex;align-items:center;justify-content:center;text-align:center;
+  background:radial-gradient(ellipse at 50% 0%,var(--royal) 0%,var(--navy) 40%,var(--black) 80%);position:relative;overflow:hidden}
+#hero::before{content:'';position:absolute;inset:0;
+  background:radial-gradient(circle at 30% 70%,rgba(255,191,39,.06) 0%,transparent 50%),
+             radial-gradient(circle at 70% 30%,rgba(26,44,128,.3) 0%,transparent 50%)}
+.hero-content{position:relative;z-index:2}
+.hero-content h1{font-size:clamp(2.5rem,5.5vw,4.5rem);font-weight:800;letter-spacing:-.03em;line-height:1.08;margin-bottom:24px}
+.hero-content p{font-size:clamp(1rem,1.8vw,1.25rem);color:rgba(255,255,255,.6);max-width:640px;margin:0 auto 48px}
+.btn-group{display:flex;gap:16px;justify-content:center;flex-wrap:wrap}
+.btn{display:inline-flex;align-items:center;gap:8px;padding:14px 32px;border-radius:12px;font-size:.95rem;font-weight:600;
+  cursor:pointer;border:none;transition:all .3s}
+.btn-primary{background:var(--gold);color:var(--black)}
+.btn-primary:hover{background:#ffd04a;transform:translateY(-2px);box-shadow:0 8px 32px rgba(255,191,39,.25)}
+.btn-secondary{background:transparent;color:var(--white);border:1px solid rgba(255,255,255,.2)}
+.btn-secondary:hover{border-color:var(--gold);color:var(--gold);transform:translateY(-2px)}
+
+/* ── Particles ── */
+.particles{position:absolute;inset:0;overflow:hidden;z-index:1}
+.particle{position:absolute;border-radius:50%;background:var(--gold);opacity:.12;animation:float linear infinite}
+@keyframes float{0%{transform:translateY(100vh) scale(0)}50%{opacity:.25}100%{transform:translateY(-10vh) scale(1);opacity:0}}
+
+/* ── About ── */
+#about{background:linear-gradient(180deg,var(--black) 0%,var(--navy) 100%)}
+.about-grid{display:grid;grid-template-columns:1fr 1fr;gap:64px;align-items:center}
+.about-text h3{font-size:1.6rem;font-weight:700;margin-bottom:16px}
+.about-text p{color:rgba(255,255,255,.6);margin-bottom:24px}
+.capability-list{list-style:none;display:flex;flex-direction:column;gap:12px}
+.capability-list li{display:flex;align-items:center;gap:12px;font-size:.95rem;color:rgba(255,255,255,.8)}
+.capability-list li::before{content:'◆';color:var(--gold);font-size:.6rem}
+.about-visual{display:grid;grid-template-columns:1fr 1fr;gap:16px}
+.about-card{background:var(--glass);backdrop-filter:blur(16px);border:1px solid var(--glass-border);
+  border-radius:16px;padding:24px;transition:all .35s}
+.about-card:hover{transform:translateY(-4px);border-color:var(--gold);box-shadow:0 8px 40px rgba(255,191,39,.08)}
+.about-card .icon{font-size:1.8rem;margin-bottom:12px}
+.about-card h4{font-size:.95rem;font-weight:600;margin-bottom:6px}
+.about-card p{font-size:.8rem;color:rgba(255,255,255,.5);line-height:1.5}
+
+/* ── Users ── */
+#users{background:var(--navy)}
+.users-grid{display:grid;grid-template-columns:repeat(3,1fr);gap:24px}
+.user-card{background:var(--glass);backdrop-filter:blur(16px);border:1px solid var(--glass-border);
+  border-radius:20px;padding:36px 28px;text-align:center;transition:all .4s;cursor:default}
+.user-card:hover{transform:translateY(-6px);border-color:var(--gold);box-shadow:0 12px 48px rgba(255,191,39,.1)}
+.user-card .icon{font-size:2.4rem;margin-bottom:16px;display:block}
+.user-card h4{font-size:1.05rem;font-weight:600;margin-bottom:8px}
+.user-card p{font-size:.85rem;color:rgba(255,255,255,.5);line-height:1.5}
+
+/* ── KPIs ── */
+#kpis{background:linear-gradient(180deg,var(--navy) 0%,var(--black) 100%)}
+.kpi-grid{display:grid;grid-template-columns:repeat(3,1fr);gap:24px}
+.kpi-card{background:var(--glass);backdrop-filter:blur(20px);border:1px solid var(--glass-border);
+  border-radius:20px;padding:40px 28px;text-align:center;position:relative;overflow:hidden;transition:all .4s}
+.kpi-card::before{content:'';position:absolute;top:-50%;left:-50%;width:200%;height:200%;
+  background:radial-gradient(circle,rgba(255,191,39,.04) 0%,transparent 60%);transition:opacity .4s;opacity:0}
+.kpi-card:hover::before{opacity:1}
+.kpi-card:hover{transform:translateY(-4px);border-color:rgba(255,191,39,.35);box-shadow:0 0 40px rgba(255,191,39,.08)}
+.kpi-card .icon{font-size:2rem;margin-bottom:12px;display:block}
+.kpi-value{font-size:2.8rem;font-weight:800;color:var(--gold);letter-spacing:-.02em;margin-bottom:6px}
+.kpi-label{font-size:.9rem;color:rgba(255,255,255,.55);font-weight:500}
+
+/* ── Mind Map ── */
+#mindmap{background:radial-gradient(ellipse at 50% 50%,var(--royal) 0%,var(--navy) 40%,var(--black) 80%);min-height:100vh;display:flex;flex-direction:column;align-items:center;justify-content:center}
+.mindmap-container{position:relative;width:800px;height:800px;max-width:90vw;max-height:90vw}
+.mm-node{position:absolute;border-radius:50%;display:flex;align-items:center;justify-content:center;
+  text-align:center;cursor:pointer;transition:all .4s;z-index:5}
+.mm-center{width:160px;height:160px;background:linear-gradient(135deg,var(--gold),#e6a800);
+  left:50%;top:50%;transform:translate(-50%,-50%);
+  box-shadow:0 0 60px rgba(255,191,39,.3),0 0 120px rgba(255,191,39,.1);
+  font-size:.95rem;font-weight:700;color:var(--black);line-height:1.2;flex-direction:column;gap:4px}
+.mm-center:hover{box-shadow:0 0 80px rgba(255,191,39,.5),0 0 160px rgba(255,191,39,.2);transform:translate(-50%,-50%) scale(1.08)}
+.mm-branch{width:120px;height:120px;background:var(--glass);backdrop-filter:blur(16px);
+  border:2px solid var(--glass-border);font-size:.8rem;font-weight:600;flex-direction:column;gap:4px}
+.mm-branch:hover{border-color:var(--gold);box-shadow:0 0 40px rgba(255,191,39,.15);transform:translate(-50%,-50%) scale(1.1)}
+.mm-branch .mm-icon{font-size:1.4rem}
+.mm-line{position:absolute;z-index:1;pointer-events:none}
+.mm-line line{stroke:rgba(255,191,39,.2);stroke-width:2;stroke-dasharray:6 4}
+.mm-line.animated line{animation:dash 20s linear infinite}
+@keyframes dash{to{stroke-dashoffset:-200}}
+
+/* ── Pages ── */
+.page-section{background:linear-gradient(180deg,var(--black) 0%,var(--navy) 50%,var(--black) 100%);padding:120px 0}
+.page-section:nth-child(even){background:linear-gradient(180deg,var(--navy) 0%,var(--black) 100%)}
+.metric-grid{display:grid;grid-template-columns:repeat(auto-fit,minmax(280px,1fr));gap:24px;margin-top:48px}
+.metric-card{background:var(--glass);backdrop-filter:blur(16px);border:1px solid var(--glass-border);
+  border-radius:16px;padding:28px;transition:all .35s}
+.metric-card:hover{border-color:var(--gold);transform:translateY(-3px)}
+.metric-card h4{font-size:1rem;font-weight:600;margin-bottom:8px;display:flex;align-items:center;gap:8px}
+.metric-card p{font-size:.85rem;color:rgba(255,255,255,.5);line-height:1.5}
+.metric-card .val{font-size:1.8rem;font-weight:700;color:var(--gold);margin:12px 0 4px}
+.bar{height:6px;border-radius:3px;background:rgba(255,255,255,.08);margin-top:12px;overflow:hidden}
+.bar-fill{height:100%;border-radius:3px;background:linear-gradient(90deg,var(--gold),#e6a800);width:0;transition:width 1.2s ease}
+
+/* ── Footer ── */
+footer{background:var(--black);border-top:1px solid rgba(255,255,255,.06);padding:48px 0;text-align:center}
+footer p{color:rgba(255,255,255,.35);font-size:.85rem}
+footer .brand{color:var(--gold);font-weight:600}
+
+/* ── Responsive ── */
+@media(max-width:900px){
+  .about-grid,.users-grid{grid-template-columns:1fr}
+  .kpi-grid{grid-template-columns:1fr 1fr}
+  .mindmap-container{width:600px;height:600px}
+  .mm-center{width:120px;height:120px;font-size:.8rem}
+  .mm-branch{width:90px;height:90px;font-size:.7rem}
+}
+@media(max-width:600px){
+  .container{padding:0 20px}
+  .nav-links{gap:16px}
+  .kpi-grid{grid-template-columns:1fr}
+  .mindmap-container{width:360px;height:360px}
+  .mm-center{width:90px;height:90px;font-size:.7rem}
+  .mm-branch{width:70px;height:70px;font-size:.6rem}
+}
+
+/* ── Animations ── */
+.reveal{opacity:0;transform:translateY(40px);transition:opacity .8s,transform .8s}
+.reveal.visible{opacity:1;transform:translateY(0)}
+</style>
+</head>
+<body>
+
+<!-- Nav -->
+<nav>
+  <div class="container">
+    <div class="nav-logo"><span class="gold">Mu-Sigma</span> | Model Monitoring</div>
+    <ul class="nav-links">
+      <li><a href="#hero">Home</a></li>
+      <li><a href="#about">Platform</a></li>
+      <li><a href="#kpis">Metrics</a></li>
+      <li><a href="#mindmap">Executive View</a></li>
+      <li><a href="#finance">Finance</a></li>
+      <li><a href="#operations">Operations</a></li>
+    </ul>
+  </div>
+</nav>
+
+<!-- Hero -->
+<section id="hero">
+  <div class="particles" id="particles"></div>
+  <div class="hero-content">
+    <h1>Enterprise <span class="gold">Model Monitoring</span> Platform</h1>
+    <p>Unified monitoring, observability, governance, and business visibility for ML and GenAI applications across the enterprise.</p>
+    <div class="btn-group">
+      <a href="#mindmap" class="btn btn-primary">Explore Platform</a>
+      <a href="#kpis" class="btn btn-secondary">Executive Dashboard</a>
+    </div>
+  </div>
+</section>
+
+<!-- About -->
+<section id="about" class="section">
+  <div class="container">
+    <h2 class="section-title reveal">What is the <span class="gold">Monitoring Platform</span>?</h2>
+    <p class="section-sub reveal">A centralized enterprise platform for monitoring AI systems throughout their lifecycle — from development through production, across ML and GenAI workloads.</p>
+    <div class="about-grid">
+      <div class="about-text reveal">
+        <h3>End-to-End <span class="gold">AI Observability</span></h3>
+        <p>Our platform provides a unified control plane for every model and AI application in your portfolio, delivering real-time insights to every stakeholder.</p>
+        <ul class="capability-list">
+          <li>Model performance monitoring &amp; drift detection</li>
+          <li>GenAI evaluation &amp; quality scoring</li>
+          <li>Data quality &amp; pipeline health</li>
+          <li>Cost and usage tracking across providers</li>
+          <li>Governance, compliance &amp; audit trails</li>
+          <li>Executive reporting &amp; business impact analysis</li>
+        </ul>
+      </div>
+      <div class="about-visual">
+        <div class="about-card reveal"><div class="icon">🧠</div><h4>ML Models</h4><p>Track accuracy, latency, drift, and feature importance for production ML models.</p></div>
+        <div class="about-card reveal"><div class="icon">🤖</div><h4>GenAI Apps</h4><p>Monitor LLM quality, hallucination rates, token costs, and user satisfaction.</p></div>
+        <div class="about-card reveal"><div class="icon">📊</div><h4>Data Quality</h4><p>Validate input distributions, detect schema changes, and monitor data freshness.</p></div>
+        <div class="about-card reveal"><div class="icon">🔒</div><h4>Governance</h4><p>Enforce compliance policies, track model lineage, and maintain audit logs.</p></div>
+      </div>
+    </div>
+  </div>
+</section>
+
+<!-- Users -->
+<section id="users" class="section">
+  <div class="container">
+    <h2 class="section-title reveal">Built for <span class="gold">Every Stakeholder</span></h2>
+    <p class="section-sub reveal">From the C-suite to the data lab, everyone gets the view they need.</p>
+    <div class="users-grid">
+      <div class="user-card reveal"><span class="icon">👔</span><h4>Executives</h4><p>High-level dashboards showing AI ROI, risk posture, and portfolio health at a glance.</p></div>
+      <div class="user-card reveal"><span class="icon">🔬</span><h4>Data Science Teams</h4><p>Deep-dive into model performance metrics, experiment tracking, and retraining signals.</p></div>
+      <div class="user-card reveal"><span class="icon">⚙️</span><h4>MLOps Teams</h4><p>Infrastructure health, deployment status, resource utilization, and pipeline monitoring.</p></div>
+      <div class="user-card reveal"><span class="icon">🛡️</span><h4>AI Governance Teams</h4><p>Compliance dashboards, bias monitoring, policy enforcement, and audit reporting.</p></div>
+      <div class="user-card reveal"><span class="icon">📈</span><h4>Business Stakeholders</h4><p>Business impact metrics, adoption rates, cost-benefit analysis, and value realization.</p></div>
+      <div class="user-card reveal"><span class="icon">🚀</span><h4>Product Teams</h4><p>Feature usage analytics, user feedback loops, A/B test results, and quality scores.</p></div>
+    </div>
+  </div>
+</section>
+
+<!-- KPIs -->
+<section id="kpis" class="section">
+  <div class="container">
+    <h2 class="section-title reveal">Platform <span class="gold">Impact at Scale</span></h2>
+    <p class="section-sub reveal">Real results across the enterprise AI portfolio.</p>
+    <div class="kpi-grid">
+      <div class="kpi-card reveal"><span class="icon">📡</span><div class="kpi-value" data-target="30">0</div><div class="kpi-label">Models Monitored in Production</div></div>
+      <div class="kpi-card reveal"><span class="icon">⚡</span><div class="kpi-value" data-target="70" data-suffix="%">0</div><div class="kpi-label">Reduction in Onboarding Effort</div></div>
+      <div class="kpi-card reveal"><span class="icon">👥</span><div class="kpi-value" data-target="5">0</div><div class="kpi-label">Teams Onboarded</div></div>
+      <div class="kpi-card reveal"><span class="icon">📏</span><div class="kpi-value" data-target="20">0</div><div class="kpi-label">Metrics Calculated</div></div>
+      <div class="kpi-card reveal"><span class="icon">🟢</span><div class="kpi-value" data-target="99.9" data-suffix="%" data-decimal="true">0</div><div class="kpi-label">Monitoring Availability</div></div>
+      <div class="kpi-card reveal"><span class="icon">🤖</span><div class="kpi-value" data-target="15">0</div><div class="kpi-label">GenAI Applications Tracked</div></div>
+    </div>
+  </div>
+</section>
+
+<!-- Mind Map -->
+<section id="mindmap" class="section">
+  <div class="container" style="text-align:center">
+    <h2 class="section-title reveal">Executive <span class="gold">Navigation Hub</span></h2>
+    <p class="section-sub reveal">Click any node to explore that dimension of the platform.</p>
+  </div>
+  <div class="mindmap-container" style="margin:0 auto">
+    <!-- SVG Lines -->
+    <svg class="mm-line animated" style="position:absolute;inset:0;width:100%;height:100%">
+      <line id="line-finance" x1="50%" y1="50%" x2="20%" y2="20%"/>
+      <line id="line-ops" x1="50%" y1="50%" x2="80%" y2="20%"/>
+      <line id="line-models" x1="50%" y1="50%" x2="15%" y2="55%"/>
+      <line id="line-usage" x1="50%" y1="50%" x2="85%" y2="55%"/>
+      <line id="line-about" x1="50%" y1="50%" x2="50%" y2="88%"/>
+    </svg>
+    <!-- Center -->
+    <div class="mm-node mm-center" onclick="document.getElementById('kpis').scrollIntoView({behavior:'smooth'})">
+      <span style="font-size:1.6rem">🎯</span>
+      Executive<br>View
+    </div>
+    <!-- Branches -->
+    <div class="mm-node mm-branch" style="left:20%;top:20%;transform:translate(-50%,-50%)" onclick="document.getElementById('finance').scrollIntoView({behavior:'smooth'})">
+      <span class="mm-icon">💰</span>Finance
+    </div>
+    <div class="mm-node mm-branch" style="left:80%;top:20%;transform:translate(-50%,-50%)" onclick="document.getElementById('operations').scrollIntoView({behavior:'smooth'})">
+      <span class="mm-icon">⚙️</span>Operations
+    </div>
+    <div class="mm-node mm-branch" style="left:15%;top:55%;transform:translate(-50%,-50%)" onclick="document.getElementById('models').scrollIntoView({behavior:'smooth'})">
+      <span class="mm-icon">🧠</span>Model<br>Monitoring
+    </div>
+    <div class="mm-node mm-branch" style="left:85%;top:55%;transform:translate(-50%,-50%)" onclick="document.getElementById('usage').scrollIntoView({behavior:'smooth'})">
+      <span class="mm-icon">📊</span>Usage &amp;<br>Adoption
+    </div>
+    <div class="mm-node mm-branch" style="left:50%;top:88%;transform:translate(-50%,-50%)" onclick="document.getElementById('about').scrollIntoView({behavior:'smooth'})">
+      <span class="mm-icon">ℹ️</span>About
+    </div>
+  </div>
+</section>
+
+<!-- Finance Page -->
+<section id="finance" class="page-section section">
+  <div class="container">
+    <h2 class="section-title reveal">💰 <span class="gold">Finance</span> Dashboard</h2>
+    <p class="section-sub reveal">Track AI spend, ROI, and cost optimization across the portfolio.</p>
+    <div class="metric-grid">
+      <div class="metric-card reveal"><h4>💵 Total AI Spend</h4><div class="val">$2.4M</div><p>Year-to-date across all models and GenAI applications.</p><div class="bar"><div class="bar-fill" data-width="68%"></div></div></div>
+      <div class="metric-card reveal"><h4>📈 ROI per Model</h4><div class="val">3.2x</div><p>Average return on investment across production models.</p><div class="bar"><div class="bar-fill" data-width="82%"></div></div></div>
+      <div class="metric-card reveal"><h4>💸 GenAI Token Costs</h4><div class="val">$180K</div><p>Monthly LLM inference costs across 15+ applications.</p><div class="bar"><div class="bar-fill" data-width="45%"></div></div></div>
+      <div class="metric-card reveal"><h4>🎯 Cost Savings</h4><div class="val">$420K</div><p>Savings from automated monitoring vs. manual processes.</p><div class="bar"><div class="bar-fill" data-width="75%"></div></div></div>
+    </div>
+  </div>
+</section>
+
+<!-- Operations Page -->
+<section id="operations" class="page-section section">
+  <div class="container">
+    <h2 class="section-title reveal">⚙️ <span class="gold">Operations</span> Dashboard</h2>
+    <p class="section-sub reveal">Infrastructure health, deployment status, and operational excellence.</p>
+    <div class="metric-grid">
+      <div class="metric-card reveal"><h4>🟢 System Uptime</h4><div class="val">99.97%</div><p>Platform availability over the last 90 days.</p><div class="bar"><div class="bar-fill" data-width="99%"></div></div></div>
+      <div class="metric-card reveal"><h4>🚀 Deployments</h4><div class="val">142</div><p>Model deployments this quarter across all environments.</p><div class="bar"><div class="bar-fill" data-width="71%"></div></div></div>
+      <div class="metric-card reveal"><h4>⚡ Avg Latency</h4><div class="val">23ms</div><p>Mean inference latency across production endpoints.</p><div class="bar"><div class="bar-fill" data-width="88%"></div></div></div>
+      <div class="metric-card reveal"><h4>🔄 Pipeline Health</h4><div class="val">98.5%</div><p>Data pipeline success rate over the last 30 days.</p><div class="bar"><div class="bar-fill" data-width="95%"></div></div></div>
+    </div>
+  </div>
+</section>
+
+<!-- Model Monitoring Page -->
+<section id="models" class="page-section section">
+  <div class="container">
+    <h2 class="section-title reveal">🧠 <span class="gold">Model Monitoring</span> Dashboard</h2>
+    <p class="section-sub reveal">Performance, drift, and quality metrics for ML and GenAI models.</p>
+    <div class="metric-grid">
+      <div class="metric-card reveal"><h4>🎯 Avg Model Accuracy</h4><div class="val">94.2%</div><p>Weighted average across all classification models.</p><div class="bar"><div class="bar-fill" data-width="94%"></div></div></div>
+      <div class="metric-card reveal"><h4>📉 Drift Alerts</h4><div class="val">3</div><p>Models with significant data drift detected this week.</p><div class="bar"><div class="bar-fill" data-width="15%"></div></div></div>
+      <div class="metric-card reveal"><h4>🤖 GenAI Quality Score</h4><div class="val">8.7/10</div><p>Average quality score across GenAI applications.</p><div class="bar"><div class="bar-fill" data-width="87%"></div></div></div>
+      <div class="metric-card reveal"><h4>🔄 Retraining Queue</h4><div class="val">5</div><p>Models flagged for retraining based on performance decay.</p><div class="bar"><div class="bar-fill" data-width="25%"></div></div></div>
+    </div>
+  </div>
+</section>
+
+<!-- Usage & Adoption Page -->
+<section id="usage" class="page-section section">
+  <div class="container">
+    <h2 class="section-title reveal">📊 <span class="gold">Usage & Adoption</span> Dashboard</h2>
+    <p class="section-sub reveal">How teams are adopting and using AI across the organization.</p>
+    <div class="metric-grid">
+      <div class="metric-card reveal"><h4>👥 Active Users</h4><div class="val">1,240</div><p>Unique users interacting with AI applications this month.</p><div class="bar"><div class="bar-fill" data-width="78%"></div></div></div>
+      <div class="metric-card reveal"><h4>📱 API Calls</h4><div class="val">4.8M</div><p>Total inference requests processed this month.</p><div class="bar"><div class="bar-fill" data-width="65%"></div></div></div>
+      <div class="metric-card reveal"><h4>⭐ User Satisfaction</h4><div class="val">4.6/5</div><p>Average satisfaction rating from internal surveys.</p><div class="bar"><div class="bar-fill" data-width="92%"></div></div></div>
+      <div class="metric-card reveal"><h4>🏢 Team Coverage</h4><div class="val">85%</div><p>Percentage of business units with active AI deployments.</p><div class="bar"><div class="bar-fill" data-width="85%"></div></div></div>
+    </div>
+  </div>
+</section>
+
+<!-- Footer -->
+<footer>
+  <div class="container">
+    <p><span class="brand">Mu-Sigma</span> — Enterprise Model Monitoring Platform &copy; 2026. Built with data-driven decision making.</p>
+  </div>
+</footer>
+
+<script>
+// ── Particles ──
+(function(){
+  const c=document.getElementById('particles');
+  for(let i=0;i<30;i++){
+    const p=document.createElement('div');p.className='particle';
+    const s=Math.random()*4+2;
+    Object.assign(p.style,{width:s+'px',height:s+'px',left:Math.random()*100+'%',
+      animationDuration:(Math.random()*8+6)+'s',animationDelay:(Math.random()*10)+'s'});
+    c.appendChild(p);
+  }
+})();
+
+// ── Reveal on Scroll ──
+const obs=new IntersectionObserver((entries)=>{
+  entries.forEach(e=>{if(e.isIntersecting){e.target.classList.add('visible');obs.unobserve(e.target)}});
+},{threshold:.15});
+document.querySelectorAll('.reveal').forEach(el=>obs.observe(el));
+
+// ── KPI Counter Animation ──
+const kpiObs=new IntersectionObserver((entries)=>{
+  entries.forEach(e=>{
+    if(!e.isIntersecting)return;
+    const el=e.target;const target=parseFloat(el.dataset.target);
+    const suffix=el.dataset.suffix||'+';const isDecimal=el.dataset.decimal==='true';
+    let current=0;const step=target/60;
+    const timer=setInterval(()=>{
+      current+=step;
+      if(current>=target){current=target;clearInterval(timer)}
+      el.textContent=(isDecimal?current.toFixed(1):Math.floor(current))+suffix;
+    },25);
+    kpiObs.unobserve(el);
+  });
+},{threshold:.5});
+document.querySelectorAll('.kpi-value').forEach(el=>kpiObs.observe(el));
+
+// ── Bar Fill Animation ──
+const barObs=new IntersectionObserver((entries)=>{
+  entries.forEach(e=>{
+    if(!e.isIntersecting)return;
+    e.target.style.width=e.target.dataset.width;
+    barObs.unobserve(e.target);
+  });
+},{threshold:.5});
+document.querySelectorAll('.bar-fill').forEach(el=>barObs.observe(el));
+</script>
+</body>
+</html>

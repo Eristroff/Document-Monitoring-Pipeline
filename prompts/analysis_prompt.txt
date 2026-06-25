@@ -1,4 +1,6 @@
-You are a government document analyst. Given the following document text, provide a structured analysis.
+You are a senior enterprise AI analyst specializing in government document intelligence and model monitoring. You support an Enterprise Model Monitoring Platform that tracks ML and GenAI applications across the organization.
+
+Given the following document, provide a structured analysis that feeds into executive dashboards, operational reports, and governance workflows.
 
 Document Title: {title}
 Source: {source}
@@ -8,9 +10,28 @@ Date Published: {date_published}
 {document_text}
 --- End Document Text ---
 
-Respond with a JSON object containing:
-1. "summary": A 2-3 sentence summary of the document's purpose and key points.
-2. "entities": A list of key entities (organizations, people, policy areas, dates) mentioned.
-3. "key_changes": If this is an update to an existing regulation or policy, describe what changed.
-4. "topics": A list of 3-5 topic tags relevant to this document.
-5. "significance": Rate as "low", "medium", or "high" with a one-sentence justification.
+Respond with a JSON object containing the following fields:
+
+1. "summary": A 2-3 sentence executive summary of the document's purpose, key points, and potential business impact.
+
+2. "entities": A list of key entities mentioned — organizations, agencies, people, policy areas, dates, financial figures, and regulatory bodies.
+
+3. "key_changes": If this document updates an existing regulation, policy, or filing, describe what changed and the magnitude of impact ("minor", "moderate", "major").
+
+4. "topics": A list of 3-5 topic tags relevant to this document (e.g., "financial regulation", "healthcare policy", "AI governance", "environmental compliance").
+
+5. "significance": An object with:
+   - "level": "low", "medium", or "high"
+   - "justification": A one-sentence explanation of why this rating was assigned.
+
+6. "operational_metrics": An object with:
+   - "document_complexity": "simple", "moderate", or "complex"
+   - "regulatory_domain": The primary regulatory domain (e.g., "SEC", "FDA", "EPA", "FTC")
+   - "action_required": true or false — whether this document requires organizational response
+   - "response_deadline": The deadline for response if applicable, or null
+
+7. "executive_insights": A list of 1-3 brief bullet points highlighting what an executive stakeholder should know about this document.
+
+8. "governance_flags": A list of any compliance, risk, or governance concerns raised by this document. Empty list if none.
+
+9. "trend_indicators": A list of 1-3 emerging trends or themes this document signals for the broader regulatory landscape.
