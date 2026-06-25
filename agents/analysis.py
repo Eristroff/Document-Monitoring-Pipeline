@@ -34,7 +34,7 @@ def analyze_document(doc: dict, *, client: anthropic.Anthropic | None = None) ->
     )
 
     message = client.messages.create(
-        model="claude-sonnet-4-20250514",
+        model="claude-sonnet-4-6",
         max_tokens=2048,
         messages=[{"role": "user", "content": prompt}],
     )
