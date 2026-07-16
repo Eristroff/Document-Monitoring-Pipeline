@@ -1,0 +1,166 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>Flight Prioritization Architecture</title>
+<style>
+  :root{
+    --ink:#1f2933; --muted:#6b7684; --line:#c7d2e0;
+    --band:#2f6fb0; --band-ink:#fff;
+    --card:#eef4fb; --card-br:#d3e0ee;
+    --ui:#2f6fb0; --orch:#2f6fb0; --intel:#7b5ea7; --stream:#e0552b; --back:#127a5b;
+    --accent:#8a1616; --olive:#d8d6a8; --olive-br:#9a9a3a; --olive-ink:#5c3a1e;
+    --react:#20b6c9; --aws:#e0552b; --node:#5a9e2f; --purple:#7b5ea7;
+  }
+  *{box-sizing:border-box}
+  body{margin:0;background:#fff;font-family:-apple-system,BlinkMacSystemFont,"Segoe UI",Roboto,Helvetica,Arial,sans-serif;color:var(--ink)}
+  .canvas{width:1360px;margin:0 auto;padding:26px 30px 30px;position:relative}
+  .titlebar{display:flex;justify-content:space-between;align-items:flex-start;border-left:7px solid var(--accent);padding:2px 0 14px 18px;margin-bottom:18px}
+  h1{font-family:Georgia,"Times New Roman",serif;font-size:32px;margin:0 0 6px;letter-spacing:.2px}
+  .sub{color:var(--muted);font-size:13.5px;margin:0;max-width:820px;line-height:1.4}
+  .brand{display:flex;flex-direction:column;align-items:center;gap:2px;font-size:12px;color:var(--accent);font-weight:600}
+  .brand .logo{width:34px;height:34px;border-radius:50%;border:3px solid var(--accent);display:flex;align-items:center;justify-content:center;font-family:Georgia,serif;font-style:italic;font-weight:700;color:var(--accent)}
+
+  .grid{display:grid;grid-template-columns:56px 1fr 300px;gap:16px;align-items:stretch}
+  .leftstack{display:flex;flex-direction:column;gap:14px}
+  .band{background:var(--band);color:var(--band-ink);border-radius:7px;writing-mode:vertical-rl;transform:rotate(180deg);display:flex;align-items:center;justify-content:center;font-weight:700;letter-spacing:2px;font-size:13px;padding:14px 0}
+  .layers{display:flex;flex-direction:column;gap:14px}
+  .layer{border:2px dashed var(--band);border-radius:10px;padding:14px;position:relative;background:#fff}
+  .layer .tech{position:absolute;right:16px;top:50%;transform:translateY(-50%);text-align:right;font-size:13px;line-height:1.7;font-weight:600}
+  .row{display:flex;gap:14px;flex-wrap:wrap}
+  .card{background:var(--card);border:1px solid var(--card-br);border-radius:8px;padding:14px 16px;font-weight:700;font-size:14px;flex:1;min-width:200px;display:flex;align-items:center;box-shadow:0 1px 2px rgba(20,40,80,.05)}
+  .card small{display:block;font-weight:500;color:var(--muted);font-size:12px;margin-top:3px}
+  .stack-cards{display:flex;flex-direction:column;gap:10px;max-width:56%}
+  .stack-cards .card{min-width:0}
+  .t-react{color:var(--react)} .t-aws{color:var(--aws)} .t-node{color:var(--node)} .t-purple{color:var(--purple)} .t-ink{color:var(--ink)}
+
+  /* right rail */
+  .rail{display:flex;flex-direction:column;gap:16px}
+  .feed{border:2px dashed var(--accent);background:var(--olive);border-radius:10px;padding:16px;color:var(--olive-ink)}
+  .feed h3{margin:0 0 8px;color:var(--accent);font-size:16px}
+  .feed p{margin:0;font-size:12.5px;line-height:1.5}
+  .feed .flink{color:var(--aws);font-weight:700;margin-top:8px;display:block;font-size:14px}
+  .store{border:2px dashed var(--band);border-radius:10px;padding:16px;display:flex;flex-direction:column;gap:12px;flex:1}
+  .store .db{background:var(--card);border:1px solid var(--card-br);border-radius:8px;padding:12px 14px;font-size:12.5px;line-height:1.45}
+  .store .db b{font-size:13px}
+  .loop{color:var(--stream);font-style:italic;text-align:center;font-size:13px;font-weight:600;margin-top:2px}
+
+  /* bus */
+  .bus{margin-top:16px;border:2px dashed var(--band);border-radius:10px;padding:16px 20px;display:flex;flex-direction:column;align-items:center;gap:6px}
+  .bus .title{font-weight:800;font-size:17px}
+  .bus .topics{color:var(--muted);font-style:italic;font-size:12.5px}
+  .bus .kafka{position:absolute;right:40px;font-weight:800;font-size:20px}
+  .busrow{width:100%;display:flex;justify-content:space-between;align-items:center;position:relative}
+  .flowtag{color:var(--band);font-style:italic;font-size:12px;font-weight:600}
+
+  .edgelabel{color:var(--band);font-style:italic;font-size:12px;font-weight:600}
+</style>
+</head>
+<body>
+<div class="canvas">
+  <div class="titlebar">
+    <div>
+      <h1>Flight Prioritization Architecture</h1>
+      <p class="sub">Closed-loop decisioning on AWS — live network view, Flink stream processing, Bedrock AI agent, override capture &amp; ground-ops feedback</p>
+    </div>
+    <div class="brand"><div class="logo">μσ</div>Mu Sigma</div>
+  </div>
+
+  <div class="grid">
+    <!-- left bands -->
+    <div class="leftstack">
+      <div class="band" style="flex:0 0 96px">UI</div>
+      <div class="band" style="flex:0 0 120px">ORCHESTRATOR</div>
+      <div class="band" style="flex:0 0 118px">INTELLIGENCE</div>
+      <div class="band" style="flex:0 0 108px">STREAMING</div>
+      <div class="band" style="flex:0 0 118px">BACKEND</div>
+    </div>
+
+    <!-- main layers -->
+    <div class="layers">
+      <div class="layer" style="min-height:96px">
+        <div class="row" style="max-width:60%">
+          <div class="card">Network View — live flight map</div>
+          <div class="card">Decision Board + Override modal</div>
+        </div>
+        <div class="tech">
+          <span class="t-react">⚛ React</span> · <span class="t-react">Mapbox</span><br>
+          <span class="t-aws">CloudFront + S3</span><br>
+          <span class="t-ink">Cognito</span> <small style="display:inline;color:var(--muted)">(auth)</small>
+        </div>
+      </div>
+
+      <div class="layer" style="min-height:120px">
+        <div class="stack-cards">
+          <div class="card">Widget APIs</div>
+          <div class="card">Simulation APIs</div>
+          <div class="card">Decision &amp; Override APIs</div>
+        </div>
+        <div class="tech">
+          <span class="t-node">● node</span> · <span class="t-aws">ECS Fargate</span><br>
+          <span class="t-aws">API Gateway</span> · <span class="t-aws">AppSync</span> <small style="display:inline;color:var(--muted)">(live push)</small>
+        </div>
+      </div>
+
+      <div class="layer" style="min-height:118px">
+        <div class="row" style="max-width:62%">
+          <div class="card">Impact Prediction — Yellow/Red zone + Flight Impact Score <small>wx · ATC · crew · MX</small></div>
+          <div class="card">AI Decision Agent — recommends delay / cancel / swap / protect per flight</div>
+        </div>
+        <div class="tech">
+          <span class="t-purple">SageMaker</span><br><br>
+          <span class="t-purple">Bedrock + RAG</span>
+        </div>
+      </div>
+
+      <div class="layer" style="min-height:108px">
+        <div class="row" style="max-width:64%">
+          <div class="card">Flink jobs: stream-enrich · aggregate-kpis · reconcile <small>decided vs actual</small></div>
+        </div>
+        <div class="tech">
+          <span class="t-aws">🪶 Apache Flink</span><br>
+          <span class="t-purple">☕ Java</span> · <span class="t-aws">Amazon Managed Flink</span>
+        </div>
+      </div>
+
+      <div class="layer" style="min-height:118px">
+        <div class="row" style="max-width:64%">
+          <div class="card">Simulation engine — replay rule changes on past disruptions</div>
+          <div class="card">Ground Ops integration — tasks out · reality back <small>(2-way)</small></div>
+        </div>
+        <div class="tech">
+          <span class="t-purple">Lambda</span><br><br>
+          <span class="t-aws">ops-api GW</span>
+        </div>
+      </div>
+    </div>
+
+    <!-- right rail -->
+    <div class="rail">
+      <div class="feed">
+        <h3>✈ Real-time Flight Data</h3>
+        <p>ADS-B · weather · ATC/ATS · crew · maintenance — ingested &amp; processed in-stream by</p>
+        <span class="flink">🪶 Apache Flink</span>
+      </div>
+      <div class="store">
+        <div class="db"><b>Aurora PostgreSQL</b><br>decisions · override audit · KPIs · reconciliation</div>
+        <div class="db"><b>DynamoDB</b> — rules_config<br>weights · thresholds · guardrails</div>
+        <div class="db"><b>S3 Data Lake</b> — decision history → RAG sync + model retrain</div>
+        <div class="loop">↻ learning loop</div>
+      </div>
+    </div>
+  </div>
+
+  <!-- message bus -->
+  <div class="bus">
+    <div class="busrow">
+      <span class="flowtag">consume ▲</span>
+      <span class="title">Messaging Queue — Amazon MSK</span>
+      <span class="flowtag">▼ produce</span>
+    </div>
+    <div class="topics">flight.positions · wx/crew/mx.events · flight.enriched · impact.scores · decisions.approved · ops.reality</div>
+  </div>
+</div>
+</body>
+</html>
