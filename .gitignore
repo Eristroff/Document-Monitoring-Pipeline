@@ -11,3 +11,6 @@ data/processed/*.json
 data/reports/*.md
 .vscode/
 .idea/
+
+# Session scratchpad
+scratchpad/
